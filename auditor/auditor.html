@@ -70,15 +70,14 @@
       ["number-sum", "2, 3, 4", "9"],
       ["average", "2 4 6", "4"],
       ["hex-color", "#abc", "Valid hex colour"],
-      ["unix-time", "0", "1970-01-01T00:00:00.000Z"]
-
+      ["unix-time", "0", "1970-01-01T00:00:00.000Z"],
       ["byte-count", "é", "2"],
       ["sentence-count", "One. Two!", "2"],
-      ["remove-blank-lines", "a\\n\\n b\\n", "a\\n b"],
+      ["remove-blank-lines", "a\n\n b\n", "a\n b"],
       ["duplicate-words", "one two one", "one"],
       ["json-validate", '{"ok":true}', "Valid JSON"],
       ["binary-encode", "A", "01000001"],
-      ["binary-decode", "01000001", "A"],
+      ["binary-decode", "01000001", "A"]
     ];
 
     function addResult(label, passed, detail = "") {
@@ -117,7 +116,7 @@
           return;
         }
 
-        const token = crypto.randomUUID();
+        const token = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random());
         const probe = `
           <script>
             (() => {

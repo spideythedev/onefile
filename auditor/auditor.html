@@ -107,6 +107,8 @@
           ["No external script tags", !/<script\b[^>]*\bsrc\s*=/iu.test(source)],
           ["No external stylesheets", !/<link\b[^>]*\brel\s*=\s*["']?stylesheet/iu.test(source)],
           ["No remote imports", !/@import\s+url\s*\(/iu.test(source)],
+          ["No remote media or frames", !/<(?:img|iframe|audio|video|source)\b[^>]*\bsrc\s*=\s*["\x27]https?:/iu.test(source)],
+          ["No inline event handlers", !/\son[a-z]+\s*=/iu.test(source)],
           ["Single HTML file selected", selectedFile.name.toLocaleLowerCase().endsWith(".html")]
         ];
 
@@ -124,6 +126,9 @@
               const report = [];
               try {
                 if (!Array.isArray(tools)) throw new Error("Tool registry was not found.");
+                const ids = tools.map(tool => tool.id);
+                report.push({ id: "registry.unique-ids", passed: ids.every((id, index) => typeof id === "string" && id && ids.indexOf(id) === index), detail: "Checks that every tool has a unique ID" });
+                report.push({ id: "registry.valid-entries", passed: tools.every(tool => typeof tool.run === "function" && typeof tool.name === "string"), detail: "Checks that each entry has a name and runnable operation" });
                 for (const [id, input, expected] of vectors) {
                   const tool = tools.find(item => item.id === id);
                   if (!tool || typeof tool.run !== "function") {
@@ -137,7 +142,7 @@
                     report.push({ id, passed: false, detail: error.message });
                   }
                 }
-                parent.postMessage({ type: "onefile-audit", token: "${token}", report }, "*");
+                for (const [id, input, pattern] of [["date-to-iso", "", /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/], ["unix-now", "", /^\\d+$/]]) {\n                  const tool = tools.find(item => item.id === id);\n                  let actual = "";\n                  try { actual = String(tool.run(input)); } catch (error) { actual = ""; }\n                  report.push({ id, passed: pattern.test(actual), detail: pattern.test(actual) ? "" : "Unexpected output: " + actual });\n                }\n                parent.postMessage({ type: "onefile-audit", token: "${token}", report }, "*");
               } catch (error) {
                 parent.postMessage({ type: "onefile-audit", token: "${token}", error: error.message }, "*");
               }

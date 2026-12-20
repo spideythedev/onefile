@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; font-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="theme-color" content="#f7f8fa">
+  <title>ONEFILE Auditor</title>
+  <style>
+    :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #f7f8fa; color: #17191f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(760px, calc(100% - 32px)); margin: 56px auto; }
+    h1 { margin: 0 0 8px; font-size: clamp(30px, 6vw, 44px); letter-spacing: -.05em; }
+    p { color: #626c7e; line-height: 1.6; }
+    .panel { padding: 20px; border: 1px solid #e1e5ec; border-radius: 16px; background: #fff; }
+    input, button { font: inherit; }
+    input { display: block; width: 100%; margin: 16px 0; }
+    button { border: 0; border-radius: 9px; padding: 11px 15px; background: #202a44; color: #fff; font-weight: 650; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: wait; }
+    #summary { margin: 18px 0 8px; font-weight: 700; }
+    #results { margin: 0; padding: 0; list-style: none; }
+    #results li { padding: 9px 0; border-top: 1px solid #edf0f4; font-size: 13px; }
+    .pass { color: #18794e; } .fail { color: #b42318; }
+    .note { font-size: 12px; }
+    iframe { position: absolute; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ONEFILE Auditor</h1>
+    <p>A separate page for checking a local copy of ONEFILE. Pick the HTML file you want to test.</p>
+    <section class="panel">
+      <label for="file"><strong>Choose ONEFILE.html</strong></label>
+      <input id="file" type="file" accept=".html,text/html">
+      <button id="audit" type="button" disabled>Run audit</button>
+      <div id="summary" aria-live="polite">No file checked yet.</div>
+      <ul id="results"></ul>
+    </section>
+    <p class="note">The selected file runs inside a sandboxed frame. Network access is blocked by this page's content policy. This is a useful development check, not a security review or independent proof of a world record.</p>
+  </main>
+  <script>
+    "use strict";
+
+    const fileInput = document.querySelector("#file");
+    const auditButton = document.querySelector("#audit");
+    const summary = document.querySelector("#summary");
+    const results = document.querySelector("#results");
+    let selectedFile = null;
+
+    const vectors = [
+      ["character-count", "hello", "5"],
+      ["word-count", "one two three", "3"],
+      ["line-count", "a\nb", "2"],
+      ["reverse-text", "abc", "cba"],
+      ["uppercase", "hello", "HELLO"],
+      ["lowercase", "HELLO", "hello"],
+      ["title-case", "hello world", "Hello World"],
+      ["trim", "  hello  ", "hello"],
+      ["slug", "Hello, World!", "hello-world"],
+      ["json-format", '{"a":1}', '{\n  "a": 1\n}'],
+      ["json-minify", '{ "a": 1 }', '{"a":1}'],
+      ["base64-encode", "hello", "aGVsbG8="],
+      ["base64-decode", "aGVsbG8=", "hello"],
+      ["url-encode", "hello world", "hello%20world"],
+      ["url-decode", "hello%20world", "hello world"],
+      ["html-escape", "<b>", "&lt;b&gt;"],
+      ["unique-lines", "a\nb\na", "a\nb"],
+      ["sort-lines", "c\na\nb", "a\nb\nc"],
+      ["number-sum", "2, 3, 4", "9"],
+      ["average", "2 4 6", "4"],
+      ["hex-color", "#abc", "Valid hex colour"],
+      ["unix-time", "0", "1970-01-01T00:00:00.000Z"]
+    ];
+
+    function addResult(label, passed, detail = "") {
+      const item = document.createElement("li");
+      item.className = passed ? "pass" : "fail";
+      item.textContent = (passed ? "PASS · " : "FAIL · ") + label + (detail ? " — " + detail : "");
+      results.append(item);
+    }
+
+    fileInput.addEventListener("change", () => {
+      selectedFile = fileInput.files[0] || null;
+      auditButton.disabled = !selectedFile;
+      summary.textContent = selectedFile ? selectedFile.name + " is ready to check." : "No file selected.";
+      results.replaceChildren();
+    });
+
+    auditButton.addEventListener("click", async () => {
+      if (!selectedFile) return;
+      auditButton.disabled = true;
+      results.replaceChildren();
+      summary.textContent = "Checking…";
+
+      try {
+        const source = await selectedFile.text();
+        const checks = [
+          ["HTML document", /^\s*<!doctype html>/iu.test(source)],
+          ["No external script tags", !/<script\b[^>]*\bsrc\s*=/iu.test(source)],
+          ["No external stylesheets", !/<link\b[^>]*\brel\s*=\s*["']?stylesheet/iu.test(source)],
+          ["No remote imports", !/@import\s+url\s*\(/iu.test(source)],
+          ["Single HTML file selected", selectedFile.name.toLocaleLowerCase().endsWith(".html")]
+        ];
+
+        for (const [label, passed] of checks) addResult(label, passed);
+        if (checks.some(([, passed]) => !passed)) {
+          summary.textContent = "Static checks finished. Fix the failed checks before continuing.";
+          return;
+        }
+
+        const token = crypto.randomUUID();
+        const probe = `
+          <script>
+            (() => {
+              const vectors = ${JSON.stringify(vectors)};
+              const report = [];
+              try {
+                if (!Array.isArray(tools)) throw new Error("Tool registry was not found.");
+                for (const [id, input, expected] of vectors) {
+                  const tool = tools.find(item => item.id === id);
+                  if (!tool || typeof tool.run !== "function") {
+                    report.push({ id, passed: false, detail: "Tool is missing" });
+                    continue;
+                  }
+                  try {
+                    const actual = String(tool.run(input));
+                    report.push({ id, passed: actual === expected, detail: actual === expected ? "" : "Unexpected result: " + actual });
+                  } catch (error) {
+                    report.push({ id, passed: false, detail: error.message });
+                  }
+                }
+                parent.postMessage({ type: "onefile-audit", token: "${token}", report }, "*");
+              } catch (error) {
+                parent.postMessage({ type: "onefile-audit", token: "${token}", error: error.message }, "*");
+              }
+            })();
+          <\/script>`;
+
+        const injected = source.replace(/<\/body\s*>/iu, probe + "</body>");
+        if (injected === source) throw new Error("Couldn't find the closing body tag.");
+
+        const frame = document.createElement("iframe");
+        frame.setAttribute("sandbox", "allow-scripts");
+        frame.title = "Isolated ONEFILE test";
+        document.body.append(frame);
+
+        const response = await new Promise((resolve, reject) => {
+          const timeout = setTimeout(() => finish(() => reject(new Error("The file did not respond in time."))), 8000);
+          function finish(callback) {
+            clearTimeout(timeout);
+            window.removeEventListener("message", receive);
+            frame.remove();
+            callback();
+          }
+          function receive(event) {
+            if (event.source !== frame.contentWindow || event.data?.type !== "onefile-audit" || event.data?.token !== token) return;
+            finish(() => resolve(event.data));
+          }
+          window.addEventListener("message", receive);
+          frame.srcdoc = injected;
+        });
+
+        if (response.error) throw new Error(response.error);
+        for (const item of response.report) addResult(item.id, item.passed, item.detail);
+        const passed = response.report.filter(item => item.passed).length;
+        summary.textContent = passed + " / " + response.report.length + " independent test vectors passed.";
+      } catch (error) {
+        summary.textContent = "Audit couldn't finish: " + error.message;
+        addResult("Audit", false, error.message);
+      } finally {
+        auditButton.disabled = !selectedFile;
+      }
+    });
+  </script>
+</body>
+</html>

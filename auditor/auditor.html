@@ -35,6 +35,8 @@
       <input id="file" type="file" accept=".html,text/html">
       <button id="audit" type="button" disabled>Run audit</button>
       <div id="summary" aria-live="polite">No file checked yet.</div>
+      <div id="file-hash" class="note"></div>
+      <button id="export" type="button" disabled>Export report</button>
       <ul id="results"></ul>
     </section>
     <p class="note">The selected file runs inside a sandboxed frame. Network access is blocked by this page's content policy. This is a useful development check, not a security review or independent proof of a world record.</p>
@@ -46,7 +48,10 @@
     const auditButton = document.querySelector("#audit");
     const summary = document.querySelector("#summary");
     const results = document.querySelector("#results");
+    const hashOutput = document.querySelector("#file-hash");
+    const exportButton = document.querySelector("#export");
     let selectedFile = null;
+    let lastReport = null;
 
     const vectors = [
       ["character-count", "hello", "5"],
@@ -92,6 +97,20 @@
       auditButton.disabled = !selectedFile;
       summary.textContent = selectedFile ? selectedFile.name + " is ready to check." : "No file selected.";
       results.replaceChildren();
+      hashOutput.textContent = "";
+      lastReport = null;
+      exportButton.disabled = true;
+    });
+
+    exportButton.addEventListener("click", () => {
+      if (!lastReport) return;
+      const blob = new Blob([JSON.stringify(lastReport, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "onefile-audit-report.json";
+      link.click();
+      URL.revokeObjectURL(url);
     });
 
     auditButton.addEventListener("click", async () => {
@@ -102,6 +121,10 @@
 
       try {
         const source = await selectedFile.text();
+        const fileBytes = await selectedFile.arrayBuffer();
+        const digest = await crypto.subtle.digest("SHA-256", fileBytes);
+        const fileHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+        hashOutput.textContent = "SHA-256: " + fileHash;
         const checks = [
           ["HTML document", /^\s*<!doctype html>/iu.test(source)],
           ["No external script tags", !/<script\b[^>]*\bsrc\s*=/iu.test(source)],
@@ -178,7 +201,9 @@
         if (response.error) throw new Error(response.error);
         for (const item of response.report) addResult(item.id, item.passed, item.detail);
         const passed = response.report.filter(item => item.passed).length;
-        summary.textContent = passed + " / " + response.report.length + " independent test vectors passed.";
+        summary.textContent = passed + " / " + response.report.length + " test checks passed.";
+        lastReport = { file: selectedFile.name, size: selectedFile.size, sha256: fileHash, checkedAt: new Date().toISOString(), staticChecks: checks.map(([name, passed]) => ({ name, passed })), tests: response.report, passed, total: response.report.length };
+        exportButton.disabled = false;
       } catch (error) {
         summary.textContent = "Audit couldn't finish: " + error.message;
         addResult("Audit", false, error.message);

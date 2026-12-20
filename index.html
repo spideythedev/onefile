@@ -109,7 +109,15 @@
       { id: "average", name: "Average numbers", run: value => { const numbers = value.trim().split(/[\s,]+/u).map(Number); if (!value.trim() || numbers.some(number => !Number.isFinite(number))) throw new Error("Enter numbers separated by spaces or commas."); return numbers.reduce((sum, number) => sum + number, 0) / numbers.length; }, test: () => tools[19].run("2 4 6") === 4 },
       { id: "hex-color", name: "Check hex colour", run: value => /^#?(?:[\da-f]{3}|[\da-f]{6})$/iu.test(value.trim()) ? "Valid hex colour" : "Not a valid 3- or 6-digit hex colour", test: () => tools[20].run("#abc") === "Valid hex colour" },
       { id: "unix-time", name: "Unix timestamp to date", run: value => { const number = Number(value.trim()); if (!Number.isFinite(number)) throw new Error("Enter a Unix timestamp in seconds."); const date = new Date(number * 1000); if (Number.isNaN(date.getTime())) throw new Error("That timestamp is outside the supported date range."); return date.toISOString(); }, test: () => tools[21].run("0") === "1970-01-01T00:00:00.000Z" },
-      { id: "date-to-iso", name: "Current date (UTC)", run: () => new Date().toISOString(), test: () => /^\d{4}-\d{2}-\d{2}T/u.test(tools[22].run("")) }
+      { id: "date-to-iso", name: "Current date (UTC)", run: () => new Date().toISOString(), test: () => /^\d{4}-\d{2}-\d{2}T/u.test(tools[22].run("")) },
+      { id: "byte-count", name: "UTF-8 byte count", run: value => new TextEncoder().encode(value).length, test: () => tools[23].run("é") === 2 },
+      { id: "sentence-count", name: "Sentence count", run: value => (value.match(/[^.!?]+[.!?]+|[^.!?]+$/gu) || []).filter(part => part.trim()).length, test: () => tools[24].run("One. Two!") === 2 },
+      { id: "remove-blank-lines", name: "Remove blank lines", run: value => value.split(/\r\n|\r|\n/u).filter(line => line.trim()).join("\n"), test: () => tools[25].run("a\n\n b\n") === "a\n b" },
+      { id: "duplicate-words", name: "Find repeated words", run: value => { const words = value.toLocaleLowerCase().match(/[\p{L}\p{N}']+/gu) || []; const seen = new Set(); const repeated = new Set(); for (const word of words) { if (seen.has(word)) repeated.add(word); else seen.add(word); } return Array.from(repeated).join(", ") || "No repeated words"; }, test: () => tools[26].run("one two one") === "one" },
+      { id: "json-validate", name: "Validate JSON", run: value => { JSON.parse(value); return "Valid JSON"; }, test: () => tools[27].run('{"ok":true}') === "Valid JSON" },
+      { id: "binary-encode", name: "Text to binary", run: value => Array.from(new TextEncoder().encode(value), byte => byte.toString(2).padStart(8, "0")).join(" "), test: () => tools[28].run("A") === "01000001" },
+      { id: "binary-decode", name: "Binary to text", run: value => { const parts = value.trim().split(/\s+/u); if (!value.trim() || parts.some(part => !/^[01]{8}$/u.test(part))) throw new Error("Enter 8-bit binary bytes separated by spaces."); return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(parts, part => parseInt(part, 2))); }, test: () => tools[29].run("01000001") === "A" },
+      { id: "unix-now", name: "Current Unix timestamp", run: () => Math.floor(Date.now() / 1000), test: () => Number.isInteger(tools[30].run("")) }
     ];
 
     const select = document.querySelector("#tool");

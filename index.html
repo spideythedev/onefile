@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fa">
+  <title>ONEFILE — useful things, one file</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f7f8fa;
+      color: #17191f;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    main { width: min(760px, calc(100% - 32px)); margin: 64px auto; }
+    header { margin-bottom: 28px; }
+    .eyebrow { color: #586174; font-size: 12px; font-weight: 700; letter-spacing: .12em; }
+    h1 { margin: 9px 0 8px; font-size: clamp(34px, 7vw, 54px); letter-spacing: -.06em; }
+    header p { margin: 0; color: #687083; line-height: 1.6; }
+    .panel { padding: 22px; border: 1px solid #e2e5eb; border-radius: 18px; background: #fff; box-shadow: 0 12px 40px #18243a0a; }
+    label { display: block; margin: 0 0 8px; color: #4c5568; font-size: 13px; font-weight: 650; }
+    select, textarea, button { width: 100%; font: inherit; }
+    select, textarea { border: 1px solid #dce1e9; border-radius: 10px; background: #fff; color: #17191f; padding: 12px 13px; outline: none; }
+    select:focus, textarea:focus { border-color: #647de8; box-shadow: 0 0 0 3px #647de81c; }
+    textarea { min-height: 150px; resize: vertical; line-height: 1.55; }
+    .field { margin-bottom: 18px; }
+    button { border: 0; border-radius: 10px; padding: 12px 16px; background: #202a44; color: #fff; font-weight: 650; cursor: pointer; }
+    button:hover { background: #34436b; }
+    .result { margin-top: 20px; }
+    .result pre { overflow: auto; min-height: 76px; margin: 0; padding: 15px; border-radius: 10px; background: #f3f5f8; color: #202638; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+    .meta { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 16px; color: #70798b; font-size: 12px; }
+    .tests { margin-top: 18px; padding: 16px; border: 1px solid #e2e5eb; border-radius: 14px; background: #fff; }
+    .tests-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .tests h2 { margin: 0; font-size: 14px; }
+    .tests button { width: auto; padding: 8px 11px; font-size: 12px; }
+    #test-results { margin-top: 12px; color: #687083; font-size: 13px; line-height: 1.8; }
+    .pass { color: #18794e; }
+    .fail { color: #b42318; }
+    footer { margin-top: 24px; color: #8a91a0; font-size: 12px; text-align: center; }
+    @media (max-width: 520px) { main { margin: 36px auto; } .panel { padding: 16px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">A ONE-FILE EXPERIMENT</div>
+      <h1>ONEFILE</h1>
+      <p>A collection of useful little tools, running from one HTML document. No setup. No libraries.</p>
+    </header>
+
+    <section class="panel" aria-label="Tool runner">
+      <div class="field">
+        <label for="tool">Choose a tool</label>
+        <select id="tool"></select>
+      </div>
+      <div class="field">
+        <label for="input">Input</label>
+        <textarea id="input" spellcheck="false">Hello, ONEFILE!</textarea>
+      </div>
+      <button id="run" type="button">Run tool</button>
+      <div class="result">
+        <label for="output">Result</label>
+        <pre id="output" aria-live="polite">Your result will show up here.</pre>
+      </div>
+      <div class="meta">
+        <span id="feature-count">0 tools</span>
+        <span>Vanilla JavaScript</span>
+        <span>Works locally</span>
+      </div>
+    </section>
+
+    <section class="tests" aria-label="Built-in checks">
+      <div class="tests-head">
+        <h2>Built-in checks</h2>
+        <button id="test" type="button">Run checks</button>
+      </div>
+      <div id="test-results" aria-live="polite">Checks haven't been run yet.</div>
+    </section>
+
+    <footer>Made to see what one file can do.</footer>
+  </main>
+
+  <script>
+    "use strict";
+
+    const tools = [
+      { id: "character-count", name: "Character count", run: value => value.length, test: () => tools[0].run("hello") === 5 },
+      { id: "word-count", name: "Word count", run: value => value.trim() ? value.trim().split(/\s+/u).length : 0, test: () => tools[1].run("one two three") === 3 },
+      { id: "line-count", name: "Line count", run: value => value.length ? value.split(/\r\n|\r|\n/u).length : 0, test: () => tools[2].run("a\nb") === 2 },
+      { id: "reverse-text", name: "Reverse text", run: value => Array.from(value).reverse().join(""), test: () => tools[3].run("abc") === "cba" },
+      { id: "uppercase", name: "Uppercase", run: value => value.toLocaleUpperCase(), test: () => tools[4].run("hello") === "HELLO" },
+      { id: "lowercase", name: "Lowercase", run: value => value.toLocaleLowerCase(), test: () => tools[5].run("HELLO") === "hello" },
+      { id: "title-case", name: "Title case", run: value => value.toLocaleLowerCase().replace(/(^|\s)\S/gu, part => part.toLocaleUpperCase()), test: () => tools[6].run("hello world") === "Hello World" },
+      { id: "trim", name: "Trim whitespace", run: value => value.trim(), test: () => tools[7].run("  hello  ") === "hello" },
+      { id: "slug", name: "Make a slug", run: value => value.normalize("NFKD").replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/gu, ""), test: () => tools[8].run("Hello, World!") === "hello-world" },
+      { id: "json-format", name: "Format JSON", run: value => JSON.stringify(JSON.parse(value), null, 2), test: () => tools[9].run('{"a":1}') === '{\n  "a": 1\n}' },
+      { id: "json-minify", name: "Minify JSON", run: value => JSON.stringify(JSON.parse(value)), test: () => tools[10].run('{ "a": 1 }') === '{"a":1}' },
+      { id: "base64-encode", name: "Base64 encode (UTF-8)", run: value => btoa(Array.from(new TextEncoder().encode(value), byte => String.fromCharCode(byte)).join("")), test: () => tools[11].run("hello") === "aGVsbG8=" },
+      { id: "base64-decode", name: "Base64 decode (UTF-8)", run: value => new TextDecoder().decode(Uint8Array.from(atob(value.trim()), char => char.charCodeAt(0))), test: () => tools[12].run("aGVsbG8=") === "hello" },
+      { id: "url-encode", name: "URL encode", run: value => encodeURIComponent(value), test: () => tools[13].run("hello world") === "hello%20world" },
+      { id: "url-decode", name: "URL decode", run: value => decodeURIComponent(value), test: () => tools[14].run("hello%20world") === "hello world" },
+      { id: "html-escape", name: "Escape HTML", run: value => value.replace(/[&<>"']/gu, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]), test: () => tools[15].run("<b>") === "&lt;b&gt;" },
+      { id: "unique-lines", name: "Remove duplicate lines", run: value => Array.from(new Set(value.split(/\r\n|\r|\n/u))).join("\n"), test: () => tools[16].run("a\nb\na") === "a\nb" },
+      { id: "sort-lines", name: "Sort lines", run: value => value.split(/\r\n|\r|\n/u).sort((a, b) => a.localeCompare(b)).join("\n"), test: () => tools[17].run("c\na\nb") === "a\nb\nc" },
+      { id: "number-sum", name: "Add numbers", run: value => { const numbers = value.trim().split(/[\s,]+/u).map(Number); if (!value.trim() || numbers.some(number => !Number.isFinite(number))) throw new Error("Enter numbers separated by spaces or commas."); return numbers.reduce((sum, number) => sum + number, 0); }, test: () => tools[18].run("2, 3, 4") === 9 },
+      { id: "average", name: "Average numbers", run: value => { const numbers = value.trim().split(/[\s,]+/u).map(Number); if (!value.trim() || numbers.some(number => !Number.isFinite(number))) throw new Error("Enter numbers separated by spaces or commas."); return numbers.reduce((sum, number) => sum + number, 0) / numbers.length; }, test: () => tools[19].run("2 4 6") === 4 },
+      { id: "hex-color", name: "Check hex colour", run: value => /^#?(?:[\da-f]{3}|[\da-f]{6})$/iu.test(value.trim()) ? "Valid hex colour" : "Not a valid 3- or 6-digit hex colour", test: () => tools[20].run("#abc") === "Valid hex colour" },
+      { id: "unix-time", name: "Unix timestamp to date", run: value => { const number = Number(value.trim()); if (!Number.isFinite(number)) throw new Error("Enter a Unix timestamp in seconds."); const date = new Date(number * 1000); if (Number.isNaN(date.getTime())) throw new Error("That timestamp is outside the supported date range."); return date.toISOString(); }, test: () => tools[21].run("0") === "1970-01-01T00:00:00.000Z" },
+      { id: "date-to-iso", name: "Current date (UTC)", run: () => new Date().toISOString(), test: () => /^\d{4}-\d{2}-\d{2}T/u.test(tools[22].run("")) }
+    ];
+
+    const select = document.querySelector("#tool");
+    const input = document.querySelector("#input");
+    const output = document.querySelector("#output");
+    const testResults = document.querySelector("#test-results");
+
+    for (const tool of tools) {
+      const option = document.createElement("option");
+      option.value = tool.id;
+      option.textContent = tool.name;
+      select.append(option);
+    }
+
+    document.querySelector("#feature-count").textContent = tools.length + " tools";
+
+    function runSelectedTool() {
+      const tool = tools.find(item => item.id === select.value);
+      if (!tool) return;
+      try {
+        const result = tool.run(input.value);
+        output.textContent = typeof result === "string" ? result : String(result);
+      } catch (error) {
+        output.textContent = "Couldn't run that: " + error.message;
+      }
+    }
+
+    function runChecks() {
+      let passed = 0;
+      const lines = tools.map(tool => {
+        try {
+          const success = tool.test();
+          if (success) passed += 1;
+          return '<div class="' + (success ? "pass" : "fail") + '">' + (success ? "PASS" : "FAIL") + " · " + tool.name + "</div>";
+        } catch (error) {
+          return '<div class="fail">ERROR · ' + tool.name + " — " + error.message + "</div>";
+        }
+      });
+      testResults.innerHTML = "<strong>" + passed + " / " + tools.length + " checks passed</strong>" + lines.join("");
+    }
+
+    document.querySelector("#run").addEventListener("click", runSelectedTool);
+    document.querySelector("#test").addEventListener("click", runChecks);
+    select.addEventListener("change", runSelectedTool);
+    runSelectedTool();
+  </script>
+</body>
+</html>

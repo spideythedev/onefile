@@ -23,6 +23,8 @@ The project will publish its feature list and test cases so anyone can inspect t
 - `index.html` — the standalone app.
 - `SPECIFICATION.md` — what the project is trying to prove and how features are counted.
 - `CAPABILITIES.md` — the feature list and its current status.
+- `auditor/auditor.html` — a separate page for running test vectors against a local copy.
+- `METHODOLOGY.md` — how the checks work and where their limits are.
 
 ## Ground rules
 

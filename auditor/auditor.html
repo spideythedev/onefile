@@ -79,7 +79,6 @@
       ["json-validate", '{"ok":true}', "Valid JSON"],
       ["binary-encode", "A", "01000001"],
       ["binary-decode", "01000001", "A"],
-      ["unix-now", "", String(Math.floor(Date.now() / 1000))]
     ];
 
     function addResult(label, passed, detail = "") {

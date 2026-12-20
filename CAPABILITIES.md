@@ -28,6 +28,15 @@ This file tracks the tools currently included in `index.html`.
 | unix-time | Unix timestamp to date | Seconds | Converts seconds since the Unix epoch to ISO 8601 |
 | date-to-iso | Current date (UTC) | None | Returns the current UTC date and time |
 
+| byte-count | UTF-8 byte count | Text | Counts encoded UTF-8 bytes |
+| sentence-count | Sentence count | Text | Counts sentence-like segments ending in . ! or ? |
+| remove-blank-lines | Remove blank lines | Text | Removes lines containing only whitespace |
+| duplicate-words | Find repeated words | Text | Lists repeated words once, in first-repeat order |
+| json-validate | Validate JSON | JSON | Parses JSON and reports whether it is valid |
+| binary-encode | Text to binary | Text | Encodes UTF-8 bytes as 8-bit binary groups |
+| binary-decode | Binary to text | 8-bit binary groups | Decodes UTF-8 bytes |
+| unix-now | Current Unix timestamp | None | Returns current Unix time in seconds |
+
 ## Counting note
 
-The table currently lists 23 tools. That is a development inventory, not an independently verified record count. The built-in checks are useful while developing, but an external auditor is still needed before making stronger claims.
+The table currently lists 31 tools. That is a development inventory, not an independently verified record count. The built-in checks are useful while developing, but an external auditor is still needed before making stronger claims.

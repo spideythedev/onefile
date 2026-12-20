@@ -142,7 +142,9 @@
                     report.push({ id, passed: false, detail: error.message });
                   }
                 }
-                for (const [id, input, pattern] of [["date-to-iso", "", /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/], ["unix-now", "", /^\\d+$/]]) {\n                  const tool = tools.find(item => item.id === id);\n                  let actual = "";\n                  try { actual = String(tool.run(input)); } catch (error) { actual = ""; }\n                  report.push({ id, passed: pattern.test(actual), detail: pattern.test(actual) ? "" : "Unexpected output: " + actual });\n                }\n                parent.postMessage({ type: "onefile-audit", token: "${token}", report }, "*");
+                for (const [id, input, pattern] of [["date-to-iso", "", /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/], ["unix-now", "", /^\\d+$/]]) {
+                  const tool = tools.find(item => item.id === id);\n                  let actual = "";\n                  try { actual = String(tool.run(input)); } catch (error) { actual = ""; }
+                  report.push({ id, passed: pattern.test(actual), detail: pattern.test(actual) ? "" : "Unexpected output: " + actual });\n                }\n                parent.postMessage({ type: "onefile-audit", token: "${token}", report }, "*");
               } catch (error) {
                 parent.postMessage({ type: "onefile-audit", token: "${token}", error: error.message }, "*");
               }

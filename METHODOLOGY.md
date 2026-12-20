@@ -12,7 +12,7 @@ The auditor blocks network connections with a content security policy and gives 
 
 ## Limits
 
-The current test set covers all 31 listed tools, plus two registry checks. Passing these cases only shows that the tested examples work; it does not prove that every edge case works or that the tools are distinct. It does not prove that every feature is useful or unique, and it does not replace a full security review. A determined author could change the app or the auditor. The results should be checked against the published source and reviewed by someone independent before any formal claim is made.
+The current test set covers all 31 listed tools, plus two registry checks. After a successful run, the auditor also calculates the selected file's SHA-256 hash and lets you export the results as JSON. Passing these cases only shows that the tested examples work; it does not prove that every edge case works or that the tools are distinct. It does not prove that every feature is useful or unique, and it does not replace a full security review. A determined author could change the app or the auditor. The results should be checked against the published source and reviewed by someone independent before any formal claim is made.
 
 ## Keeping results honest
 

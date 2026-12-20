@@ -6,13 +6,13 @@ The checks are deliberately kept separate from the app.
 
 Open `auditor.html`, choose a local copy of `index.html`, and run the audit.
 
-It performs a few static checks, then loads the selected page in a sandboxed frame and runs a small set of known input/output test vectors against the tool registry.
+It checks for external script and stylesheet references, remote imports, remote media, and inline event handlers. It then loads the selected page in a sandboxed frame and runs known input/output cases against the tool registry. It also checks for duplicate IDs and malformed registry entries. The two time-based tools are checked by output format rather than an exact timestamp.
 
 The auditor blocks network connections with a content security policy and gives the frame no same-origin access to the auditor page.
 
 ## Limits
 
-This is an early development tool. It does not prove that every feature is useful or unique, and it does not replace a full security review. A determined author could change the app or the auditor. The results should be checked against the published source and reviewed by someone independent before any formal claim is made.
+The current test set covers all 31 listed tools, plus two registry checks. Passing these cases only shows that the tested examples work; it does not prove that every edge case works or that the tools are distinct. It does not prove that every feature is useful or unique, and it does not replace a full security review. A determined author could change the app or the auditor. The results should be checked against the published source and reviewed by someone independent before any formal claim is made.
 
 ## Keeping results honest
 
